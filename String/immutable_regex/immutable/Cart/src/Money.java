@@ -1,52 +1,42 @@
 import java.util.List;
-import java.util.Objects;
 
-public record Money(long amount, String currency) implements Comparable<Money>{
-    public Money(long amount, String currency){
-        Objects.requireNonNull(currency);
-        if (amount < 0) throw new IllegalArgumentException("Amount phải lớn hơn 0");
-        this.amount = amount;
-        if (currency.isEmpty()) throw new IllegalArgumentException("currency không được rỗng");
-        this.currency = currency;
+public record Money(int amount, String currency) {
+
+    // ham them tien vao.
+    public Money add(Money money){
+        if (!currency.equals(money.currency)) throw new IllegalArgumentException("Menh gia khong giong nhau.");
+        return new Money(Math.addExact(amount, money.amount), currency);
     }
 
-    public Money add(Money other){
-        if (!other.currency.equals(currency)) throw new IllegalArgumentException("currency khong giống nhau");
-        return new Money(Math.addExact(amount, other.amount), currency);
+    // ham rut tien.
+    public Money subtract(Money money){
+        if (!currency.equals(money.currency)) throw new IllegalArgumentException("Menh gia khong giong nhau.");
+        if (amount < money.amount) throw new IllegalArgumentException("Khong du so tien de rut");
+        return new Money(Math.subtractExact(amount, money.amount), currency);
     }
 
-    public Money subtract(Money other){
-        if (!other.currency.equals(currency)) throw new IllegalArgumentException("currency khong giống nhau");
-        if (other.amount > amount) throw new IllegalArgumentException("Amount quá lớn nên không thể rút");
-        return new Money(Math.subtractExact(amount, other.amount), currency);
-    }
-
+    // ham nhan so tien.
     public Money mutiply(int factor){
-        if (factor < 0) throw new IllegalArgumentException("Factor phải lớn hon 0");
-        return new Money(Math.subtractExact(factor, amount), currency);
+        if (factor < 0) throw new IllegalArgumentException("khong hop le!");
+        return new Money(Math.multiplyExact(amount, factor), currency);
     }
 
+    // ham reset lai so tien.
     public static Money zero(String currency){
         return new Money(0, currency);
     }
 
-    public static Money sum(String currency, List<Money> list){
+    // ham tinh tong so tien giao dich.
+    public static Money sum(String currency, List<Money> monies){
         Money total = zero(currency);
-        for(Money i : list){
+        for (Money i : monies){
             total = total.add(i);
         }
         return total;
     }
 
     @Override
-    public int compareTo(Money o) {
-        if (!o.currency.equals(currency)) throw new IllegalArgumentException("currency không giống nhau");
-        return Long.compare(amount, o.amount);
-    }
-
-    @Override
     public String toString() {
-        return amount+" - "+currency;
+        return amount+" "+currency;
     }
-
 }

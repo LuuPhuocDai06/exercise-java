@@ -3,79 +3,84 @@ import java.util.List;
 import java.util.Objects;
 
 public final class Cart {
-    private final List<CartLine> lines;
     private final String currency;
+    private final List<CartLine> lines;
 
-    public Cart(String currency, List<CartLine> lines) {
-        Objects.requireNonNull(currency).trim();
-        if (currency.isEmpty()) throw new IllegalArgumentException("currency rỗng");
+    public Cart(String currency, List<CartLine> lines){
+        if (currency == null) throw new NullPointerException("rong");
+        if (lines == null) throw new NullPointerException("ds rong");
         this.currency = currency;
         this.lines = List.copyOf(lines);
     }
 
     public Cart(String currency){
-        this(currency, List.of());
-    }
-
-    public List<CartLine> getLines() {
-        return lines;
+        if (currency == null) throw new NullPointerException("rong");
+        this.currency = currency;
+        this.lines = List.of();
     }
 
     public String getCurrency() {
         return currency;
     }
 
+    public List<CartLine> getLines() {
+        return lines;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
         Cart cart = (Cart) o;
-        return Objects.equals(lines, cart.lines) && Objects.equals(currency, cart.currency);
+        return Objects.equals(currency, cart.currency) && Objects.equals(lines, cart.lines);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(lines, currency);
+        return Objects.hash(currency, lines);
     }
 
-    // hàm add thêm sản phẩm vào giỏ hàng.
+    // ham add them hang vao gio.
     public Cart add(String sku, int qty, Money unitPrice){
+        if (qty < 0) throw new IllegalArgumentException("So luong khong duoc so am");
+        if (sku == null) throw new NullPointerException("Ten vat pham khong duoc trong");
         List<CartLine> next = new ArrayList<>();
         boolean found = false;
-        for(CartLine cl : lines){
-            if(cl.sku().equals(sku.trim())){
-                next.add(new CartLine(cl.sku(), cl.qty() + qty, cl.unitPrice()));
+
+        for (CartLine i : lines){
+            // mon hang no khach mua lai.
+            if (sku.equals(i.sku())){
+                next.add(new CartLine(i.sku(), qty + i.qty(), i.unitPrice()));
                 found = true;
             }
+            // mon hang khac.
             else {
-                next.add(cl); // trường hợp món hàng khác nhau.
+                next.add(i);
             }
         }
-        if(!found){
-            next.add(new CartLine(sku, qty, unitPrice)); // trường hợp giỏ hàng rỗng.
+        // truong hop hang rong.
+        if (!found){
+            next.add(new CartLine(sku, qty, unitPrice));
         }
         return new Cart(currency, next);
     }
 
-    // Hàm xóa một sản phẩm bằng tên hàng.
+    // ham xoa vat pham.
     public Cart remove(String sku){
-        if (sku.isEmpty()){
-            throw new IllegalArgumentException("tên sản phẩm trống!");
-        }
+        if (sku == null) throw new NullPointerException("Ten vat pham khong dc de rong");
         List<CartLine> next = new ArrayList<>(lines);
         next.removeIf(cl -> cl.sku().equals(sku));
-        if(next.size() != lines.size()){
-            System.out.println("Tên sản phẩm không tồn tại trong danh sách");
+        if (next.size() == lines.size()){
+            System.out.println("Vat pham khong ton tai trong danh sach!");
         }
-
         return new Cart(currency, next);
     }
 
-    // Hàm xem tổng giá của từng sản phẩm.
+    // ham tinh tong gia.
     public Money total(){
         Money t = Money.zero(currency);
-        for(CartLine i : lines){
-            t.add(i.subtotal());
+        for (CartLine x : lines){
+           t = t.add(x.subtotal());
         }
-        return  t;
+        return t;
     }
 }
